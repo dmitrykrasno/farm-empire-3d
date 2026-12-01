@@ -1,4 +1,6 @@
 # Changelog
+## v0.9
+Interactive coffee bench by the market with a seated pose and animated sipping.
 ## v0.8
 Detailed characters with distinct outfits and arm swing, warmer sunlight and cool fill, and camera zoom buttons with a reset. Mouse wheel zoom is available over the game.
 ## v0.7
