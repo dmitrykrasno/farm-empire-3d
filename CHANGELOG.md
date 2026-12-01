@@ -1,4 +1,6 @@
 # Changelog
+## v1.0
+A coffee patio beside the factory with two benches, a coffee menu and rotating worker breaks.
 ## v0.9
 Interactive coffee bench by the market with a seated pose and animated sipping.
 ## v0.8

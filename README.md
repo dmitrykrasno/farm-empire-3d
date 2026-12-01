@@ -1,4 +1,4 @@
-# Farm Empire v0.9
+# Farm Empire v1.0
 
 Play the game on [GitHub Pages](https://dmitrykrasno.github.io/farm-empire-3d/).
 Serve `index.html` over HTTP(S) for local development. The game requires WebGL and loads Three.js 0.160.1 from jsDelivr.
@@ -7,4 +7,4 @@ Tap the ground or use the on-screen joystick. Browser autosaves use the existing
 
 Use + and − to zoom, or scroll over the playfield with a mouse. Tap the percentage to return to 100%.
 
-Tap the bench or Coffee break near the market to sit and sip coffee. Tap Stand up, the ground, or move the joystick to continue.
+Tap Coffee, the table, or a bench by the factory, then pick Latte or Americano. Tap Stand up, the ground, or move the joystick to leave. Workers take turns using the opposite bench and return to work after each break.
