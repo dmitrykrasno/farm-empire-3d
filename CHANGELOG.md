@@ -1,4 +1,6 @@
 # Changelog
+## v0.8
+Detailed characters with distinct outfits and arm swing, warmer sunlight and cool fill, and camera zoom buttons with a reset. Mouse wheel zoom is available over the game.
 ## v0.7
 Art pass inspired by miniature farm references, with an animated windmill, orchard trees, warmer buildings and visible crates of corn.
 ## v0.6
