@@ -1,1 +1,2 @@
-# farm-empire-3d
+# Farm Empire v0.5
+Current entry point: index-v0.5.html on Drive, index.html in this archive. Serve over HTTP(S). Requires WebGL and internet access to pinned Three.js 0.160.1 CDN. Touch joystick or tap ground. Existing v0.4 gameplay and save key retained; JSON import accepts v0.4 saves, export adds schemaVersion 1. Browser storage is origin-specific. No offline earnings. Google Drive is storage, not hosting. JavaScript syntax checked; actual browser, iPad and gameplay tests pending.
