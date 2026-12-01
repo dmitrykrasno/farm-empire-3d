@@ -1,4 +1,6 @@
 # Changelog
+## v0.7
+Art pass inspired by miniature farm references, with an animated windmill, orchard trees, warmer buildings and visible crates of corn.
 ## v0.6
 Redesigned barn, market and fields, added scenery and farmer basket, and moved the camera closer. Keeps existing controls and save format. Published through GitHub Pages.
 ## v0.5
