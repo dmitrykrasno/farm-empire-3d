@@ -1,4 +1,6 @@
 # Changelog
+## v1.1
+Drag on the playfield to steer continuously. Tap-to-move stays available and the side joystick has been removed.
 ## v1.0
 A coffee patio beside the factory with two benches, a coffee menu and rotating worker breaks.
 ## v0.9
