@@ -1,5 +1,4 @@
 # Roadmap
-- Validate v0.5 in Safari/iPad and desktop browsers; verify save migration and gameplay.
-- Host on HTTPS; consider bundling Three.js for offline operation.
-- Improve 3D assets, construction zones, customers and production chains.
-- Establish version control.
+- Validate v0.6 touch controls and graphics on iPad Safari.
+- Continue the art pass with factory upgrades, construction zones and production chains.
+- Consider bundling Three.js for offline operation.

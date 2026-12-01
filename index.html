@@ -1,12 +1,206 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Farm Empire v0.5</title><style>body{margin:0;background:#253e32;font:16px system-ui;color:white}#game{position:relative;height:72dvh;min-height:320px;touch-action:none}canvas{width:100%;height:100%;display:block}#hud{position:absolute;top:10px;left:10px;background:#fff9e8;color:#25432d;padding:12px;border-radius:12px;pointer-events:none}#joy{position:absolute;bottom:15px;left:15px;width:100px;height:100px;border-radius:50%;background:#233d3666;touch-action:none}#knob{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff9}button{padding:12px;border:0;border-radius:9px;background:#ffe18a;color:#29432d;font-weight:bold}#actions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:8px}footer{padding:8px;display:flex;gap:6px;flex-wrap:wrap}small{display:block}.tag{position:absolute;transform:translate(-50%,-50%);background:#fff9e8;color:#29432d;padding:5px 8px;border-radius:8px;font-size:12px;font-weight:bold;pointer-events:none;white-space:nowrap} </style><div id="game"><canvas id="c"></canvas><div id="hud"></div><div class="tag" id="marketLabel"></div><div class="tag" id="barnLabel"></div><div class="tag" id="factoryLabel"></div><div class="tag" id="fieldLabel"></div><div class="tag" id="expandLabel"></div><div id="joy"><div id="knob"></div></div></div><div id="actions"></div><footer><button id="export">Export save</button><button id="import">Import save</button><button id="reset">New game</button><span id="status"></span><input type="file" id="file" accept=".json" hidden></footer><script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script><script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Farm Empire v0.6</title><style>body{margin:0;background:#253e32;font:16px system-ui;color:white}#game{position:relative;height:72dvh;min-height:320px;touch-action:none}canvas{width:100%;height:100%;display:block}#hud{position:absolute;top:10px;left:10px;background:#fff9e8;color:#25432d;padding:12px;border-radius:12px;pointer-events:none}#joy{position:absolute;bottom:15px;left:15px;width:100px;height:100px;border-radius:50%;background:#233d3666;touch-action:none}#knob{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff9}button{padding:12px;border:0;border-radius:9px;background:#ffe18a;color:#29432d;font-weight:bold}#actions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:8px}footer{padding:8px;display:flex;gap:6px;flex-wrap:wrap}small{display:block}.tag{position:absolute;transform:translate(-50%,-50%);background:#fff9e8;color:#29432d;padding:5px 8px;border-radius:8px;font-size:12px;font-weight:bold;pointer-events:none;white-space:nowrap} </style><div id="game"><canvas id="c"></canvas><div id="hud"></div><div class="tag" id="marketLabel"></div><div class="tag" id="barnLabel"></div><div class="tag" id="factoryLabel"></div><div class="tag" id="fieldLabel"></div><div class="tag" id="expandLabel"></div><div id="joy"><div id="knob"></div></div></div><div id="actions"></div><footer><button id="export">Export save</button><button id="import">Import save</button><button id="reset">New game</button><span id="status"></span><input type="file" id="file" accept=".json" hidden></footer><script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script><script>
 if(!window.THREE){document.getElementById("hud").textContent="3D engine unavailable. Check internet connection.";throw Error("Three.js unavailable")}
 
 const $=id=>document.getElementById(id),c=$('c'),key='farm-empire-v04';
 const fresh=()=>({cash:0,bag:0,cap:10,stock:0,goods:0,factory:false,expanded:false,level:1,workers:[],player:{x:0,z:2},time:0,production:0,crops:[]});let s=fresh();function field(x,z,n,m){for(let i=0;i<n;i++)for(let j=0;j<m;j++)s.crops.push({x:x+i*.95,z:z+j*.95,ready:0})}field(-6,-5,5,5);
 function valid(a){return a&&['cash','bag','cap','stock','goods','level','time','production'].every(k=>Number.isFinite(a[k])&&a[k]>=0)&&a.cap>=10&&a.bag<=a.cap&&a.level>=1&&a.player&&Number.isFinite(a.player.x)&&Number.isFinite(a.player.z)&&Array.isArray(a.workers)&&Array.isArray(a.crops)&&a.crops.length<=100&&a.workers.length<=100&&a.crops.every(b=>['x','z','ready'].every(k=>Number.isFinite(b[k])))&&a.workers.every(b=>['x','z','n'].every(k=>Number.isFinite(b[k]))&&['farmer','courier'].includes(b.type))}
 function save(){try{localStorage.setItem(key,JSON.stringify({...s,schemaVersion:1}));$('status').textContent='Saved locally'}catch(e){$('status').textContent='Local save unavailable — export a backup'}}try{let a=JSON.parse(localStorage.getItem(key));if(valid(a))s=a}catch(e){}let cam={x:0,z:0},joy={x:0,y:0},target=null,last=0;const market={x:5,z:-1},barn={x:0,z:-3},mill={x:5,z:4};const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);function move(a,b,v,dt){let d=dist(a,b);a.walk=d>.1;if(d>.01){let f=Math.min(d,v*dt)/d;a.x+=(b.x-a.x)*f;a.z+=(b.z-a.z)*f}}
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xbfe3e9);scene.fog=new THREE.Fog(0xbfe3e9,35,65);const renderer=new THREE.WebGLRenderer({canvas:c,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;const camera=new THREE.PerspectiveCamera(43,1,.1,100);scene.add(new THREE.HemisphereLight(0xfff8e6,0x668b55,2));const sun=new THREE.DirectionalLight(0xffe7bb,3);sun.position.set(-8,15,9);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:40});sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0005;scene.add(sun);const world=new THREE.Group();scene.add(world);const mats=new Map();function mat(color){if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.85}));return mats.get(color)}const cube=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(1,12,8),cyl=new THREE.CylinderGeometry(1,1,1,10);function mesh(parent,geo,col,x,y,z,sx,sy,sz){let m=new THREE.Mesh(geo,mat(col));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}function box(p,col,x,y,z,w,h,d){return mesh(p,cube,col,x,y,z,w,h,d)}function orb(p,col,x,y,z,w,h,d){return mesh(p,ball,col,x,y,z,w,h,d)}function group(p,x,z){let g=new THREE.Group();g.position.set(x,0,z);p.add(g);return g}box(world,0x92bd62,0,-.3,0,18,.6,16);box(world,0xe6c99a,0,.015,.5,16,.03,2);box(world,0xe6c99a,.2,.02,0,2,.04,14);box(world,0xa77549,-4.1,.025,-3.1,5,.05,5);const field2=box(world,0xb7d88c,-4.1,.025,4.5,5,.05,4);box(world,0xf2d477,5,.025,-1,2.7,.05,2);for(let [x,z] of [[-8,-5],[-8,3],[-5,7],[0,7],[7,6],[8,-4],[2,-7]]){let t=group(world,x,z);mesh(t,cyl,0x9a7047,0,.65,0,.14,1.3,.14);orb(t,0x589c40,0,1.65,0,.75,.85,.75);orb(t,0x80bb50,-.35,1.5,.15,.48,.55,.48);orb(t,0x72ad47,.35,1.8,-.15,.5,.6,.5)}function building(x,z,color){let b=group(world,x,z-1);box(b,0xf2d8ab,0,.75,0,2,1.5,1.5);let roof=mesh(b,new THREE.CylinderGeometry(1,1,1,3),color,0,1.75,0,1.3,1.85,.65);roof.rotation.z=Math.PI/2;roof.rotation.y=Math.PI/2;box(b,0x79573d,0,.45,.77,.8,.9,.05);box(b,0x8dc9df,-.65,.95,.78,.4,.4,.05);return b}building(5,-1,0xd56b45);building(0,-3,0xb27b49);const factoryModel=building(5,4,0x6596a7);box(factoryModel,0x879aa1,.7,2.1,-.4,.35,1.3,.35);const cropModels=[],people=[];function crop(){let a=group(scene,0,0);mesh(a,cyl,0x438b32,0,.5,0,.045,1,.045);for(let i=0;i<3;i++){let leaf=orb(a,0x72b63e,(i%2?1:-1)*.15,.25+i*.23,0,.25,.055,.09);leaf.rotation.z=(i%2?1:-1)*.5}orb(a,0xffd44d,.09,.72,0,.1,.23,.1);return a}function human(color){let a=group(scene,0,0);let legs=[-1,1].map(i=>{let l=group(a,i*.14,0);box(l,0x344d68,0,.23,0,.19,.38,.2);orb(l,0x594435,0,.08,.06,.13,.09,.18);return l});orb(a,color,0,.65,0,.32,.36,.24);for(let i of [-1,1])orb(a,0xe9ae7c,i*.32,.62,0,.11,.25,.11);orb(a,0xffd5a3,0,1.12,0,.28,.29,.27);mesh(a,cyl,0xe9bd62,0,1.34,0,.4,.065,.4);orb(a,0xe9bd62,0,1.42,0,.25,.14,.25);for(let i of [-1,1])orb(a,0x40362d,i*.095,1.15,.245,.026,.035,.025);let stack=group(a,0,-.32);for(let i=0;i<10;i++)box(stack,0xffd44d,0,.42+i*.16,0,.44,.14,.3);return {a,legs,stack}}function syncPerson(m,p,n){let dx=p.x-m.a.position.x,dz=p.z-m.a.position.z;if(Math.hypot(dx,dz)>.001)m.a.rotation.y=Math.atan2(dx,dz);m.a.position.set(p.x,0,p.z);m.legs.forEach((l,i)=>l.rotation.x=p.walk?Math.sin(s.time*13+i*Math.PI)*.55:0);m.stack.children.forEach((b,i)=>b.visible=i<n)}const hero=human(0x378bd7);let W,H;function resize(){let r=c.getBoundingClientRect();W=r.width;H=r.height;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(c);resize();const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function draw(){camera.position.set(cam.x+13,17,cam.z+13);camera.lookAt(cam.x,0,cam.z);field2.material=mat(s.expanded?0xa77549:0xb7d88c);factoryModel.visible=s.factory;while(cropModels.length<s.crops.length)cropModels.push(crop());cropModels.forEach((m,i)=>{let b=s.crops[i];m.visible=!!b;if(b){m.position.set(b.x,0,b.z);m.scale.y=.15+.85*clamp(1-(b.ready-s.time)/6,0,1);m.rotation.z=Math.sin(s.time*2+i)*.035}});while(people.length<s.workers.length)people.push(human(s.workers[people.length].type==='farmer'?0xe99b43:0x9666ca));people.forEach((m,i)=>{m.a.visible=!!s.workers[i];if(m.a.visible)syncPerson(m,s.workers[i],s.workers[i].n)});syncPerson(hero,s.player,s.bag);renderer.render(scene,camera);for(let [id,x,z,y,t] of [['marketLabel',5,-2,2.8,'MARKET $5'],['barnLabel',0,-4,2.8,'BARN '+s.stock],['factoryLabel',5,3,s.factory?3:.2,s.factory?'FACTORY '+s.goods:'FACTORY $200'],['fieldLabel',-4,-5.5,.3,'CORN FIELD'],['expandLabel',-4,4,.2,s.expanded?'':'NEW FIELD $150']]){let el=$(id),v=new THREE.Vector3(x,y,z).project(camera);el.textContent=t;el.style.left=(v.x*.5+.5)*W+'px';el.style.top=(-v.y*.5+.5)*H+'px';el.style.display=t?'block':'none'}}
-function update(dt){s.time+=dt;let p=s.player;if(Math.hypot(joy.x,joy.y)>.05){target=null;let x=joy.x+joy.y,z=joy.y-joy.x,d=Math.max(1,Math.hypot(x,z));p.x+=x/d*4*dt;p.z+=z/d*4*dt;p.walk=true}else if(target){move(p,target,4,dt);if(dist(p,target)<.1)target=null}else p.walk=false;p.x=clamp(p.x,-7.3,7.3);p.z=clamp(p.z,-6.4,6.4);cam.x+=(p.x*.45-cam.x)*dt*3;cam.z+=(p.z*.45-cam.z)*dt*3;for(let b of s.crops)if(s.bag<s.cap&&b.ready<=s.time&&dist(p,b)<.7){s.bag++;b.ready=s.time+6}if(s.bag&&dist(p,market)<1.3){s.cash+=s.bag*5;s.bag=0}if(s.bag&&dist(p,barn)<.95){s.stock+=s.bag;s.bag=0}for(let w of s.workers){if(w.type==='farmer'){if(w.n>=5){move(w,barn,2.6,dt);if(dist(w,barn)<.3){s.stock+=w.n;w.n=0}}else{let b=s.crops.filter(b=>b.ready<=s.time).sort((a,b)=>dist(w,a)-dist(w,b))[0];if(b){move(w,b,2.6,dt);if(dist(w,b)<.3){w.n++;b.ready=s.time+6}}}}else if(w.n){move(w,market,3,dt);if(dist(w,market)<.3){s.cash+=w.n*(w.product?15:5);w.n=0}}else{let dest=s.factory&&s.goods?mill:barn;move(w,dest,3,dt);if(dist(w,dest)<.3){w.product=dest===mill;w.n=Math.min(10,w.product?s.goods:s.stock);if(w.product)s.goods-=w.n;else s.stock-=w.n}}}if(s.factory&&s.stock>=2){s.production+=dt;if(s.production>=2.5/s.level){s.production=0;s.stock-=2;s.goods++}}if(s.factory&&s.goods&&dist(p,mill)<1.2){s.cash+=s.goods*15;s.goods=0}$('hud').textContent=`v0.5 | $${s.cash} | 🌽 ${s.bag}/${s.cap} | Barn ${s.stock} | Workers ${s.workers.length}`;refresh()}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbfe3e9);scene.fog=new THREE.Fog(0xbfe3e9,35,65);const renderer=new THREE.WebGLRenderer({canvas:c,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;const camera=new THREE.PerspectiveCamera(43,1,.1,100);scene.add(new THREE.HemisphereLight(0xfff8e6,0x77885c,1.65));const sun=new THREE.DirectionalLight(0xffe1ad,2.6);sun.position.set(-8,15,9);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:40});sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0005;scene.add(sun);const world=new THREE.Group();scene.add(world);const mats=new Map();function mat(color){if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.85}));return mats.get(color)}const cube=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(1,12,8),cyl=new THREE.CylinderGeometry(1,1,1,10);function mesh(parent,geo,col,x,y,z,sx,sy,sz){let m=new THREE.Mesh(geo,mat(col));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}function box(p,col,x,y,z,w,h,d){return mesh(p,cube,col,x,y,z,w,h,d)}function orb(p,col,x,y,z,w,h,d){return mesh(p,ball,col,x,y,z,w,h,d)}function group(p,x,z){let g=new THREE.Group();g.position.set(x,0,z);p.add(g);return g}
+// Static scenery shares geometry and materials with the animated farm.
+const grass = 0x86ae55, pathColor = 0xe0ba82, soil = 0x98603e;
+box(world, 0x9fbd70, 0, -.7, 0, 80, .4, 80);
+box(world, 0x7c573b, 0, -.24, 0, 18.2, .5, 16.2);
+box(world, grass, 0, -.08, 0, 18.25, .18, 16.25);
+box(world, pathColor, 0, .02, .5, 16, .035, 1.8);
+box(world, pathColor, .2, .023, 0, 1.65, .04, 14);
+box(world, pathColor, 5, .025, -.55, 2.75, .046, 2.55);
+box(world, soil, -4.1, .035, -3.1, 5.15, .06, 5.1);
+const field2 = box(world, 0x9cbd6b, -4.1, .035, 4.5, 5.15, .06, 4.05);
+const furrows = group(world, -4.1, -3.1);
+const extraFurrows = group(world, -4.1, 4.23);
+for (let row = -2; row <= 2; row++) {
+  box(furrows, 0xb77b4f, row * .95, .075, 0, .58, .1, 4.75);
+  box(extraFurrows, 0xb77b4f, row * .95, .075, 0, .58, .1, 3.7);
+}
+let seed = 603;
+function randomScenery() {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+for (let index = 0; index < 58; index++) {
+  const x = randomScenery() * 16 - 8;
+  const z = randomScenery() * 1.65 - .32;
+  const pebble = orb(world, index % 2 ? 0xd4a971 : 0xf0cc95, x, .044, z, .045 + randomScenery() * .08, .012, .045);
+  pebble.castShadow = false;
+}
+function fence(x, z, count, rotation = 0) {
+  const section = group(world, x, z);
+  section.rotation.y = rotation;
+  for (let index = 0; index <= count; index++) {
+    const offset = index * .95;
+    box(section, 0x9b623c, offset, .34, 0, .105, .68, .105);
+    box(section, 0xc78c53, offset, .69, 0, .13, .07, .13);
+    if (index === count) break;
+    for (const height of [.24, .49]) {
+      box(section, 0xc58b54, offset + .48, height, 0, .94, .078, .075);
+    }
+  }
+}
+fence(-6.85, -5.7, 6);
+fence(-6.85, -5.7, 5, -Math.PI / 2);
+fence(-6.85, 6.75, 5);
+function tree(x, z, scale) {
+  const trunk = group(world, x, z);
+  trunk.scale.setScalar(scale);
+  mesh(trunk, cyl, 0x775236, 0, .65, 0, .17, 1.3, .16);
+  for (const [dx, y, dz, size, color] of [
+    [0, 1.7, 0, .86, 0x51823e], [-.45, 1.64, .16, .59, 0x6da049],
+    [.39, 1.82, .14, .61, 0x79a94d], [.05, 2.12, -.22, .64, 0x659340],
+  ]) {
+    orb(trunk, color, dx, y, dz, size, size * 1.12, size);
+  }
+}
+for (const [x, z, scale] of [
+  [-8, -5, 1.2], [-8, 3, .92], [-5, 7, 1], [0, 7, 1.1],
+  [7, 6, 1], [8, -4, 1.18], [2, -7, 1.25], [-9, -8, 1],
+  [-5, -10, 1.25], [4, -10, 1.1], [10, -7, 1.25], [11, 1, 1.05],
+]) {
+  tree(x, z, scale);
+}
+for (const [x, z] of [[-7.6, 1.7], [-7, 6.2], [-2.4, -6.2], [2, -5.5], [7.6, 2.7], [6.8, -2.4]]) {
+  for (let index = 0; index < 8; index++) {
+    const dx = randomScenery() * .85 - .425;
+    const dz = randomScenery() * .55 - .275;
+    orb(world, index % 2 ? 0xffe2a1 : 0xf6f0d1, x + dx, .13, z + dz, .065, .048, .065);
+  }
+}
+function crate(parent, x, z, size = 1, produce = false) {
+  const container = group(parent, x, z);
+  container.scale.setScalar(size);
+  box(container, 0x8a562f, 0, .18, 0, .58, .36, .49);
+  for (const height of [.08, .21, .34]) {
+    box(container, 0xc18649, 0, height, .25, .61, .08, .045);
+    box(container, 0xb7793f, .3, height, 0, .045, .08, .52);
+  }
+  if (produce) {
+    for (const dx of [-.16, 0, .16]) {
+      orb(container, 0xf6bf43, dx, .39, 0, .072, .08, .16);
+    }
+  }
+}
+function gable(parent, width, height, depth, eave, color) {
+  const half = width / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-half, 0);
+  shape.lineTo(half, 0);
+  shape.lineTo(0, height);
+  shape.closePath();
+  mesh(parent, new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false}),
+    color, 0, eave, -depth / 2, 1, 1, 1);
+  const angle = Math.atan2(height, half);
+  for (const side of [-1, 1]) {
+    const roof = box(parent, 0x50352c, side * half / 2, eave + height / 2, 0,
+      Math.hypot(half, height) + .27, .09, depth + .34);
+    roof.rotation.z = -side * angle;
+    for (let index = 0; index < 7; index++) {
+      const seam = box(parent, 0x69483a, side * half / 2, eave + height / 2 + .06,
+        (index - 3) * depth / 6, Math.hypot(half, height) + .23, .026, .035);
+      seam.rotation.z = -side * angle;
+    }
+  }
+}
+const barnModel = group(world, 0, -4.18);
+const cream = 0xffe8bf;
+box(barnModel, 0xb34d39, 0, .77, 0, 2.23, 1.54, 1.62);
+gable(barnModel, 2.23, .76, 1.62, 1.54, 0xa94133);
+for (let index = -5; index <= 5; index++) {
+  box(barnModel, index % 2 ? 0xbe5842 : 0xa94735, index * .196, .77, .819, .177, 1.51, .028);
+}
+for (const side of [-1, 1]) {
+  box(barnModel, cream, side * 1.08, .81, .839, .105, 1.59, .065);
+  box(barnModel, 0x713929, side * .26, .51, .85, .5, 1.015, .07);
+  for (const direction of [-1, 1]) {
+    const brace = box(barnModel, cream, side * .26, .52, .9, .057, .92, .04);
+    brace.rotation.z = direction * .43;
+  }
+}
+box(barnModel, cream, 0, 1.06, .9, 1.16, .1, .07);
+box(barnModel, cream, 0, .54, .9, .055, 1, .039);
+box(barnModel, cream, 0, 1.76, .82, .42, .38, .06);
+box(barnModel, 0x49382c, 0, 1.76, .86, .31, .26, .04);
+crate(barnModel, -1.28, .73, .84);
+crate(barnModel, 1.25, .68, .82, true);
+const marketModel = group(world, 5, -2.16);
+box(marketModel, 0xa66f42, 0, .2, .12, 2.14, .36, 1.53);
+for (const x of [-1, 1]) {
+  for (const z of [-.58, .8]) box(marketModel, 0x815234, x, .88, z, .09, 1.7, .09);
+}
+box(marketModel, 0xf5cc8a, 0, .68, .68, 2.2, .12, .43);
+box(marketModel, 0xbb8250, 0, .45, .78, 2.02, .34, .18);
+for (let index = 0; index < 10; index++) {
+  const x = (index - 4.5) * .23;
+  const color = index % 2 ? cream : 0xc1543e;
+  const fabric = box(marketModel, color, x, 1.71, .13, .232, .06, 1.75);
+  fabric.rotation.x = .18;
+  box(marketModel, color, x, 1.5, .98, .23, .19, .055);
+}
+for (const x of [-.65, 0, .65]) crate(marketModel, x, .62, .64, true);
+crate(marketModel, 1.31, .71, .9, true);
+crate(marketModel, -1.22, .48, .76);
+const factoryModel = group(world, 5, 3);
+box(factoryModel, 0x7e9997, 0, .75, 0, 2.2, 1.5, 1.55);
+gable(factoryModel, 2.2, .62, 1.55, 1.5, 0x698984);
+box(factoryModel, 0x826245, 0, .47, .8, .8, .94, .08);
+box(factoryModel, 0x879aa1, .7, 2.1, -.4, .35, 1.3, .35);
+
+// Batch repeated scenery meshes to keep draw calls low on tablets.
+function batchScenery(root, excluded = []) {
+  const batches = new Map();
+  root.updateMatrixWorld(true);
+  const inverseRoot = root.matrixWorld.clone().invert();
+  root.traverse(object => {
+    if (!object.isMesh || excluded.some(group => object === group || object.parent === group)) return;
+    const key = [object.geometry.id, object.material.id, object.castShadow, object.receiveShadow].join(':');
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(object);
+  });
+  for (const meshes of batches.values()) {
+    if (meshes.length < 3) continue;
+    const first = meshes[0];
+    const instances = new THREE.InstancedMesh(first.geometry, first.material, meshes.length);
+    instances.castShadow = first.castShadow;
+    instances.receiveShadow = first.receiveShadow;
+    meshes.forEach((mesh, index) => {
+      instances.setMatrixAt(index, new THREE.Matrix4().multiplyMatrices(inverseRoot, mesh.matrixWorld));
+      mesh.removeFromParent();
+    });
+    instances.computeBoundingSphere();
+    root.add(instances);
+  }
+}
+batchScenery(world, [field2, extraFurrows, factoryModel]);
+const cropModels=[],people=[];function crop() {
+  const plant = group(scene, 0, 0);
+  mesh(plant, cyl, 0x558335, 0, .54, 0, .048, 1.08, .048);
+  for (const [side, height, length, color] of [
+    [-1, .30, .28, 0x528d3c], [1, .52, .26, 0x71a843], [-1, .69, .21, 0x81ad4b],
+  ]) {
+    const leaf = orb(plant, color, side * .15, height, 0, length, .044, .096);
+    leaf.rotation.z = side * .52;
+  }
+  const husk = orb(plant, 0x84ad47, .10, .73, 0, .115, .25, .112);
+  husk.rotation.z = -.27;
+  const ear = orb(plant, 0xf6bf42, .17, .79, .024, .079, .19, .082);
+  ear.rotation.z = -.30;
+  orb(plant, 0xf0c675, 0, 1.1, 0, .064, .13, .064);
+  return plant;
+}
+function human(color){let a=group(scene,0,0);let legs=[-1,1].map(i=>{let l=group(a,i*.14,0);box(l,0x344d68,0,.23,0,.19,.38,.2);orb(l,0x594435,0,.08,.06,.13,.09,.18);return l});orb(a,color,0,.65,0,.32,.36,.24);for(let i of [-1,1])orb(a,0xe9ae7c,i*.32,.62,0,.11,.25,.11);orb(a,0xffd5a3,0,1.12,0,.28,.29,.27);mesh(a,cyl,0xe9bd62,0,1.34,0,.4,.065,.4);orb(a,0xe9bd62,0,1.42,0,.25,.14,.25);for(let i of [-1,1])orb(a,0x40362d,i*.095,1.15,.245,.026,.035,.025);let stack=group(a,0,-.32);
+box(a, 0xb47d45, 0, .53, -.28, .47, .42, .27);
+for (const height of [.38, .49, .60, .71]) box(a, 0xe1b670, 0, height, -.43, .48, .045, .035);
+for (const side of [-1, 1]) box(a, 0x725036, side * .15, .68, .17, .058, .4, .07);
+for(let i=0;i<10;i++)box(stack,0xffd44d,0,.75+i*.14,0,.44,.14,.3);return {a,legs,stack}}function syncPerson(m,p,n){let dx=p.x-m.a.position.x,dz=p.z-m.a.position.z;if(Math.hypot(dx,dz)>.001)m.a.rotation.y=Math.atan2(dx,dz);m.a.position.set(p.x,0,p.z);m.legs.forEach((l,i)=>l.rotation.x=p.walk?Math.sin(s.time*13+i*Math.PI)*.55:0);m.stack.children.forEach((b,i)=>b.visible=i<n)}const hero=human(0x378bd7);let W,H;function resize(){let r=c.getBoundingClientRect();W=r.width;H=r.height;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(c);resize();const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);function draw(){camera.position.set(cam.x+11.5,15,cam.z+11.5);camera.lookAt(cam.x,0,cam.z);field2.material=mat(s.expanded?soil:0x9cbd6b);extraFurrows.visible=s.expanded;factoryModel.visible=s.factory;while(cropModels.length<s.crops.length)cropModels.push(crop());cropModels.forEach((m,i)=>{let b=s.crops[i];m.visible=!!b;if(b){m.position.set(b.x,0,b.z);m.scale.y=.15+.85*clamp(1-(b.ready-s.time)/6,0,1);m.rotation.z=Math.sin(s.time*2+i)*.035}});while(people.length<s.workers.length)people.push(human(s.workers[people.length].type==='farmer'?0xe99b43:0x9666ca));people.forEach((m,i)=>{m.a.visible=!!s.workers[i];if(m.a.visible)syncPerson(m,s.workers[i],s.workers[i].n)});syncPerson(hero,s.player,s.bag);renderer.render(scene,camera);for(let [id,x,z,y,t] of [['marketLabel',5,-2,2.8,'MARKET $5'],['barnLabel',0,-4,2.8,'BARN '+s.stock],['factoryLabel',5,3,s.factory?3:.2,s.factory?'FACTORY '+s.goods:'FACTORY $200'],['fieldLabel',-4,-5.5,.3,'CORN FIELD'],['expandLabel',-4,4,.2,s.expanded?'':'NEW FIELD $150']]){let el=$(id),v=new THREE.Vector3(x,y,z).project(camera);el.textContent=t;el.style.left=(v.x*.5+.5)*W+'px';el.style.top=(-v.y*.5+.5)*H+'px';el.style.display=t?'block':'none'}}
+function update(dt){s.time+=dt;let p=s.player;if(Math.hypot(joy.x,joy.y)>.05){target=null;let x=joy.x+joy.y,z=joy.y-joy.x,d=Math.max(1,Math.hypot(x,z));p.x+=x/d*4*dt;p.z+=z/d*4*dt;p.walk=true}else if(target){move(p,target,4,dt);if(dist(p,target)<.1)target=null}else p.walk=false;p.x=clamp(p.x,-7.3,7.3);p.z=clamp(p.z,-6.4,6.4);cam.x+=(p.x*.45-cam.x)*dt*3;cam.z+=(p.z*.45-cam.z)*dt*3;for(let b of s.crops)if(s.bag<s.cap&&b.ready<=s.time&&dist(p,b)<.7){s.bag++;b.ready=s.time+6}if(s.bag&&dist(p,market)<1.3){s.cash+=s.bag*5;s.bag=0}if(s.bag&&dist(p,barn)<.95){s.stock+=s.bag;s.bag=0}for(let w of s.workers){if(w.type==='farmer'){if(w.n>=5){move(w,barn,2.6,dt);if(dist(w,barn)<.3){s.stock+=w.n;w.n=0}}else{let b=s.crops.filter(b=>b.ready<=s.time).sort((a,b)=>dist(w,a)-dist(w,b))[0];if(b){move(w,b,2.6,dt);if(dist(w,b)<.3){w.n++;b.ready=s.time+6}}}}else if(w.n){move(w,market,3,dt);if(dist(w,market)<.3){s.cash+=w.n*(w.product?15:5);w.n=0}}else{let dest=s.factory&&s.goods?mill:barn;move(w,dest,3,dt);if(dist(w,dest)<.3){w.product=dest===mill;w.n=Math.min(10,w.product?s.goods:s.stock);if(w.product)s.goods-=w.n;else s.stock-=w.n}}}if(s.factory&&s.stock>=2){s.production+=dt;if(s.production>=2.5/s.level){s.production=0;s.stock-=2;s.goods++}}if(s.factory&&s.goods&&dist(p,mill)<1.2){s.cash+=s.goods*15;s.goods=0}$('hud').textContent=`v0.6 | $${s.cash} | 🌽 ${s.bag}/${s.cap} | Barn ${s.stock} | Workers ${s.workers.length}`;refresh()}
 const actions=[['Farmer',()=>50+50*s.workers.filter(w=>w.type==='farmer').length,()=>s.workers.push({x:0,z:1,n:0,type:'farmer'})],['Courier',()=>100+75*s.workers.filter(w=>w.type==='courier').length,()=>s.workers.push({x:1,z:1,n:0,type:'courier'})],['Backpack',()=>40+(s.cap-10)*4,()=>s.cap+=10],['Field',()=>s.expanded?null:150,()=>{s.expanded=true;field(-6,2.8,5,4)}],['Factory',()=>s.factory?null:200,()=>s.factory=true],['Factory speed',()=>s.factory?250+(s.level-1)*150:null,()=>s.level++]];actions.forEach(([name,cost,fn])=>{let b=document.createElement('button');b.onclick=()=>{let v=cost();if(v!==null&&s.cash>=v){s.cash-=v;fn();save()}};$('actions').append(b)});function refresh(){actions.forEach(([n,cost],i)=>{let b=$('actions').children[i],v=cost(),t=n+' · '+(v===null?'—':'$'+v);if(b.textContent!==t)b.textContent=t;b.disabled=v===null||s.cash<v;b.style.opacity=b.disabled?.55:1})}let j=$('joy');function stick(e){let r=j.getBoundingClientRect(),x=e.clientX-r.left-50,y=e.clientY-r.top-50,d=Math.max(1,Math.hypot(x,y)/35);joy={x:x/d/35,y:y/d/35};$('knob').style.transform=`translate(${x/d}px,${y/d}px)`}j.onpointerdown=e=>{j.setPointerCapture(e.pointerId);stick(e)};j.onpointermove=e=>{if(j.hasPointerCapture(e.pointerId))stick(e)};j.onpointerup=j.onpointercancel=()=>{joy={x:0,y:0};$('knob').style.transform=''};c.onpointerdown=e=>{let r=c.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/W*2-1,1-(e.clientY-r.top)/H*2),camera);let hit=new THREE.Vector3();if(ray.ray.intersectPlane(plane,hit))target={x:clamp(hit.x,-7.3,7.3),z:clamp(hit.z,-6.4,6.4)}};
-$('export').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify({...s,schemaVersion:1})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='farm-save-v05.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('import').onclick=()=>$('file').click();$('file').onchange=async()=>{try{let a=JSON.parse(await $('file').files[0].text());if(!valid(a))throw Error();s=a;target=null;save()}catch(e){alert('Invalid save file')}finally{$('file').value=''}};$('reset').onclick=()=>{if(confirm('Start a new game? Export your current save first.')){s=fresh();field(-6,-5,5,5);target=null;save()}};setInterval(save,3000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);function frame(ms){update(Math.min(.05,(ms-(last||ms))/1000));last=ms;draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+$('export').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify({...s,schemaVersion:1})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='farm-save-v06.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('import').onclick=()=>$('file').click();$('file').onchange=async()=>{try{let a=JSON.parse(await $('file').files[0].text());if(!valid(a))throw Error();s=a;target=null;save()}catch(e){alert('Invalid save file')}finally{$('file').value=''}};$('reset').onclick=()=>{if(confirm('Start a new game? Export your current save first.')){s=fresh();field(-6,-5,5,5);target=null;save()}};setInterval(save,3000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});window.addEventListener('pagehide',save);function frame(ms){update(Math.min(.05,(ms-(last||ms))/1000));last=ms;draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script></html>

@@ -1,4 +1,6 @@
 # Changelog
+## v0.6
+Redesigned barn, market and fields, added scenery and farmer basket, and moved the camera closer. Keeps existing controls and save format. Published through GitHub Pages.
 ## v0.5
 Three.js WebGL perspective renderer, lighting, shadows, 3D characters and crops, ground raycasting, camera tracking. Retains v0.4 simulation and saves. Pinned CDN dependency. Syntax checked only; browser testing pending.
 ## v0.4
